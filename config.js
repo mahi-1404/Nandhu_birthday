@@ -207,6 +207,7 @@ window.BIRTHDAY = {
   ending: {
     title: "Close your eyes and make a wish",
     hint: "Now press and hold to blow out all your candles.",
+    finalShape: "photo",       // the gold dust becomes "photo" = her picture in gold specks, "number" = the big {age}
     finalTitle: "Happy birthday, {name}",
     finalMessage: "I hope every wish you just made is already on its way to you.", // CHANGE ME
     finalSignoff: "Love, {from}",                                             // CHANGE ME

@@ -978,6 +978,12 @@
     const sec = $("#ending"), area = $("#cake"), cv = canvasOf($("#cakeSky"), 1.5), TAU = 6.2832, TILT = .36, CT = Math.cos(TILT), ST = Math.sin(TILT);
     const wish = $("#wish"), final = $("#final"), all = $("#blowAll"), again = $("#relight"), up = $("#toTop"), number = C.showAge === false ? say("{nick}") : say("{age}"), many = C.showAge === false ? 12 : clamp(parseInt(say("{age}"), 10) || 12, 3, 48);
     const INKS = ["#ffcf7a", "#fff1cf", "#ff5c86", "#ffb45e"], LEVELS = 5, TIERS = [{ r: .98, y: 0, h: .5, ink: 0 }, { r: .7, y: .5, h: .46, ink: 2 }, { r: .43, y: .96, h: .4, ink: 0 }], THIN = innerWidth < 700 ? .62 : 1;
+    /* The gold dust can end as her picture: js/portrait.js holds a place and a colour for every speck */
+    const face = C.ending.finalShape !== "number" && window.PORTRAIT, raw = face ? atob(face.dots) : "", specks = [], hint = face ? new Image() : null; let hinted = false, fine = null, shown = 0, box = [0, 0, 1, 1];
+    for (let k = 0, at = (i) => raw.charCodeAt(i); k < raw.length; k += 7) specks.push([(at(k) + at(k + 1) * 256) / 65535, (at(k + 2) + at(k + 3) * 256) / 65535, at(k + 5) / 255, at(k + 6) / 70, at(k + 4)]);
+    if (hint) { hint.onload = () => { hinted = true; lp.wake(); }; hint.src = "photos/finale.webp"; } // only ever a faint hint of it, behind the specks
+    // the finished picture: all the specks, still separate, drawn once so that it costs nothing to show
+    function fineDust() { const d = Math.max(cv.d, 1.5), [, , w, h] = box, f = h / face.h; fine = blank(w * d, h * d); const k = fine.getContext("2d"); k.scale(d, d); specks.forEach((q) => { k.globalAlpha = q[2]; k.fillStyle = face.inks[q[4]]; k.beginPath(); k.arc(q[0] * w, q[1] * h, q[3] * f, 0, TAU); k.fill(); }); }
     let W = 1, H = 1, S = 100, cx = 0, cy = 0, a = calm ? 1 : 0, b = 0, going = calm, forming = false, spin = .4, turn = .22, wind = 0, blowing = false, until = 0, next = 0, done = false, light = 1, soft = null, beat = false, avg = .016, lite = 0, since = 0, gusts = [], puffs = [];
 
     /* Every speck knows three places: a star in the sky, a point on the cake, a point in the number */
@@ -992,8 +998,10 @@
     });
     for (let j = 0; j < 420 * THIN; j++) put(j % 3 ? 1.24 : 1.17, rand(0, TAU), -.03, 0, rand(1.2, 2.2), { tier: 0 });
     const share = [[TIERS[0], TIERS[1].r, .45], [TIERS[1], TIERS[2].r, .33], [TIERS[2], .12, 1]], candles = []; { let left = many; share.forEach(([q, inner, part], i) => { const n = i === 2 ? left : Math.round(many * part); left -= n; for (let k = 0; k < n; k++) candles.push({ r: i === 2 ? (n > 1 ? .25 : 0) : (q.r + inner) / 2, t: (k + i * .5) / n * TAU, y: q.y + q.h, tier: i, on: true, f: 1, p: rand(0, TAU) }); }); }
-    const KEEP = 2300 / dots.length; // how many of the specks go on to form the number
+    const KEEP = face ? 2 : 2300 / dots.length; // how many of the specks go on to form the number
     const HIGH = .2; candles.forEach((c) => { for (let j = 0; j < 11; j++) put(c.r, c.t, c.y + j / 11 * HIGH, j % 3 ? 1 : 2, 1.9, { tier: c.tier, stick: true }); });
+    // the specks that stay longest on a slow device get the most important places in the picture
+    let movers = 1; if (face) { const list = dots.filter((o) => !o.stick).sort((m, n) => m.p - n.p); movers = list.length; list.forEach((o, i) => { if (!specks[i]) return; o.f = specks[i]; o.fi = INKS.length + o.f[4]; }); INKS.push(...face.inks); }
     const sprite = (w, h, fn) => { const c = blank(w, h); fn(c.getContext("2d")); return c; };
     const halo = sprite(128, 128, (k) => { const q = k.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, "rgba(255,206,120,.75)"); q.addColorStop(.3, "rgba(255,150,70,.24)"); q.addColorStop(1, "rgba(255,110,50,0)"); k.fillStyle = q; k.fillRect(0, 0, 128, 128); });
     const flame = sprite(48, 96, (k) => { const q = k.createRadialGradient(24, 68, 2, 24, 58, 40); q.addColorStop(0, "#fffef2"); q.addColorStop(.35, "#ffe08a"); q.addColorStop(.75, "#ff9a35"); q.addColorStop(1, "rgba(255,90,30,.2)"); k.fillStyle = q; k.beginPath(); k.moveTo(24, 4); k.bezierCurveTo(30, 34, 46, 50, 42, 72); k.bezierCurveTo(39, 94, 9, 94, 6, 72); k.bezierCurveTo(2, 50, 18, 34, 24, 4); k.fill(); });
@@ -1002,6 +1010,7 @@
 
     function size() {
       W = cv.w; H = cv.h; const o = sec.getBoundingClientRect(), r = area.getBoundingClientRect(), x = r.left - o.left, y = r.top - o.top; S = Math.min(r.width / 2.56, r.height / 2.12, 250); cx = x + r.width / 2; cy = y + r.height / 2 + S * .6; soft = blank(W / 5, H / 5);
+      if (face) { const h = Math.min(r.height * 1.16, r.width * face.h / face.w, 640), w = h * face.w / face.h; box = [cx - w / 2, y + Math.max(-h * .03, (r.height - h) / 2 + h * .02), w, h]; dots.forEach((o) => { o.nx = o.f ? box[0] + o.f[0] * w : cx; o.ny = o.f ? box[1] + o.f[1] * h : y + r.height / 2; }); fineDust(); lp.wake(); return; }
       const w = Math.min(r.width * .96, 900), h = r.height * .92, c = blank(w, h), k = c.getContext("2d", { willReadFrequently: true }); k.font = '300px "Gilda Display", Georgia, serif'; const m = k.measureText(number), wide = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, tall = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, f = Math.min(w / wide, h / tall) * 300 * .94; k.font = f + 'px "Gilda Display", Georgia, serif'; k.lineWidth = f * .018; k.fillText(number, (w - wide * f / 300) / 2 + m.actualBoundingBoxLeft * f / 300, (h - tall * f / 300) / 2 + m.actualBoundingBoxAscent * f / 300); k.strokeText(number, (w - wide * f / 300) / 2 + m.actualBoundingBoxLeft * f / 300, (h - tall * f / 300) / 2 + m.actualBoundingBoxAscent * f / 300);
       const D = k.getImageData(0, 0, c.width, c.height).data, ink = []; for (let j = 0; j < c.height; j += 2) for (let i = 0; i < c.width; i += 2) if (D[(j * c.width + i) * 4 + 3] > 120) ink.push([i, j]);
       dots.forEach((o) => { const q = ink[Math.floor(Math.random() * ink.length)] || [w / 2, h / 2]; o.nx = cx - w / 2 + q[0] + rand(-1.4, 1.4); o.ny = y + r.height / 2 - h / 2 + q[1] + rand(-1.4, 1.4); }); lp.wake();
@@ -1010,24 +1019,27 @@
     function spotOf(o) { const t = o.t + spin, z = o.r * Math.sin(t), x = o.r * Math.cos(t), k = S * (1 + z * .07); let see = 1; const over = TIERS[o.tier + 1]; if (o.side) see = z > 0 ? 1 : o.side === 1 ? .05 : .3; if (!o.side && over && z < 0 && Math.abs(x) < over.r && o.r <= 1) see = .08; return [cx + x * k, cy - o.y * k * CT + z * k * ST, see]; }
 
     const ease = (t) => t * t * (3 - 2 * t), lp = loop(sec, (dt, t) => {
-      if (!soft) return true; if (b === 1 && forming && (beat = !beat)) return true; // the finished number only shimmers, so every other frame is enough
+      if (!soft) return true; if (b === 1 && forming && (shown === 1 || !face) && (beat = !beat)) return true; // the finished number only shimmers, so every other frame is enough
       const g = cv.g, d = cv.d; g.setTransform(d, 0, 0, d, 0, 0); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
       if (!calm) { if (going && a < 1) a = Math.min(1, a + dt / 3.4); b = clamp(b + (forming ? dt : -dt) / 2.6, 0, 1); turn = mix(turn, held ? 0 : .22, Math.min(1, dt * 1.4)); spin += turn * dt; } else b = forming ? 1 : 0;
       // on a slower phone or laptop: fewer specks, so that it always stays smooth
       avg = mix(avg, dt, .05); since += dt; if (!calm && avg > .0225 && since > 1 && lite < 3) { lite++; since = 0; avg = .016; } const enough = [1, .74, .56, .42][lite];
-      const lit = candles.filter((c) => c.on).length, now = t; light = mix(light, forming ? 1 : .34 + .66 * lit / candles.length, calm ? 1 : Math.min(1, dt * 2.5)); wind = mix(wind, blowing || now < until ? 1 : 0, Math.min(1, dt * 7));
+      // once the flying specks have drawn her, the finest ones settle in between
+      if (face) shown = calm ? (forming ? 1 : 0) : clamp(shown + (!forming ? -dt * 2 : b > .9 ? dt / 1.6 : 0), 0, 1);
+      const near = ease(shown), lit = candles.filter((c) => c.on).length, now = t; light = mix(light, forming ? 1 : .34 + .66 * lit / candles.length, calm ? 1 : Math.min(1, dt * 2.5)); wind = mix(wind, blowing || now < until ? 1 : 0, Math.min(1, dt * 7));
       if (!done && a > .97 && wind > .55 && (next -= dt) < 0) { next = 2.3 / candles.length; const on = candles.filter((c) => c.on); if (on.length) out(on[Math.floor(Math.random() * Math.min(on.length, 5))]); }
+      if (near > 0) { const R = box[3] * .72; g.globalAlpha = near * .16; g.drawImage(halo, cx - R, box[1] + box[3] * .46 - R, R * 2, R * 2); if (hinted) { g.globalAlpha = near * .26; g.drawImage(hint, ...box); } g.globalAlpha = near; g.drawImage(fine, ...box); }
       g.globalCompositeOperation = "lighter";
-      if (a > .2) { g.globalAlpha = .5 * light * (a - .2) * (1 - b * .5); const R = S * 2.6; g.drawImage(halo, cx - R, cy - S * .75 - R, R * 2, R * 2); }
+      if (a > .2) { g.globalAlpha = .5 * light * (a - .2) * (1 - b * (face ? .85 : .5)); const R = S * 2.6; g.drawImage(halo, cx - R, cy - S * .75 - R, R * 2, R * 2); }
       // the specks, gathered by colour and brightness so that thousands of them stay quick
-      const bag = Array.from({ length: INKS.length * LEVELS }, () => []);
+      const wob = face ? .35 : 1.1, grain = face ? box[3] / face.h * 1.85 * Math.sqrt(Math.max(1, specks.length / (movers * enough))) : 1, bag = Array.from({ length: INKS.length * LEVELS }, () => []);
       for (const o of dots) {
         if (o.p > enough * TAU && !o.stick) continue;
-        const e = ease(clamp(a * 1.7 - o.y * .35 - o.d * .3, 0, 1)), n = ease(clamp(b * 1.5 - o.d * .5, 0, 1)), sx = o.u * W, sy = o.v * H, tw = .55 + .45 * Math.sin(t * (1 + o.d * 2.5) + o.p); let x, y, br, size = o.s;
+        const e = ease(clamp(a * 1.7 - o.y * .35 - o.d * .3, 0, 1)), n = ease(clamp(b * 1.5 - o.d * .5, 0, 1)), sx = o.u * W, sy = o.v * H, tw = .55 + .45 * Math.sin(t * (1 + o.d * 2.5) + o.p); let x, y, br, size = o.s, ink = o.ink;
         if (e <= 0) { x = sx; y = sy; br = (o.d < .16 ? .9 : .1) * tw; }
         else { const q = spotOf(o), arc = Math.sin(e * Math.PI); x = mix(sx, q[0], e) + Math.cos(o.p + e * 5) * arc * 90; y = mix(sy, q[1], e) + Math.sin(o.p + e * 5) * arc * 60; br = mix(.35, q[2] * light * (.62 + .38 * tw), e); }
-        if (n > 0) { const arc = Math.sin(n * Math.PI); x = mix(x, o.nx + Math.sin(t * 1.3 + o.p) * 1.1, n) + Math.cos(o.p + n * 6) * arc * 170; y = mix(y, o.ny + Math.cos(t * 1.1 + o.p) * 1.1, n) + Math.sin(o.p + n * 6) * arc * 130; br = o.v > KEEP ? br * (1 - n) : mix(br, .5 + .5 * tw, n); size = mix(size, size * 1.35, n); }
-        const l = Math.round(br * LEVELS); if (l > 0) bag[o.ink * LEVELS + Math.min(LEVELS, l) - 1].push(x, y, size * (S > 150 ? 1.12 : 1));
+        if (n > 0) { const arc = Math.sin(n * Math.PI); x = mix(x, o.nx + Math.sin(t * 1.3 + o.p) * wob, n) + Math.cos(o.p + n * 6) * arc * 170; y = mix(y, o.ny + Math.cos(t * 1.1 + o.p) * wob, n) + Math.sin(o.p + n * 6) * arc * 130; if (face) { if (n > .55 && o.f) ink = o.fi; br = !o.f ? br * (1 - n) : mix(br, o.f[2] * (.82 + .18 * tw) * (1 - near * (o.d < .16 && o.f[3] > 1.12 ? .4 + .6 * (1 - tw) : 1)), n); size = mix(size, o.f ? o.f[3] * grain : size, n); } else { br = o.v > KEEP ? br * (1 - n) : mix(br, .5 + .5 * tw, n); size = mix(size, size * 1.35, n); } }
+        const l = Math.round(br * LEVELS); if (l > 0) bag[ink * LEVELS + Math.min(LEVELS, l) - 1].push(x, y, size * (S > 150 ? 1.12 : 1));
       }
       bag.forEach((q, i) => { if (!q.length) return; const dot = beads[i / LEVELS | 0]; g.globalAlpha = (i % LEVELS + 1) / LEVELS; for (let j = 0; j < q.length; j += 3) { const w = q[j + 2] * 1.5; g.drawImage(dot, q[j] - w / 2, q[j + 1] - w / 2, w, w); } });
       // flames
