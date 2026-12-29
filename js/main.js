@@ -609,7 +609,9 @@
     const balls = names.map((name, i) => { const ring = i < INNER ? 0 : 1, n = ring ? names.length - INNER : INNER, j = ring ? i - INNER : i; return { name, i, ring, a: j / n * TAU + (ring ? 0 : TAU / 2 / Math.max(1, names.length - INNER)), img: null, pic: null, x: 0, y: 0, r: 0, up: 0, z: 0 }; });
     const spot = (stops) => { const c = blank(256, 256), k = c.getContext("2d"), q = k.createRadialGradient(128, 128, 0, 128, 128, 128); stops.forEach(([o, s]) => q.addColorStop(o, s)); k.fillStyle = q; k.fillRect(0, 0, 256, 256); return c; };
     const glow = spot([[0, "rgba(255,226,160,.95)"], [.3, "rgba(255,170,84,.5)"], [.6, "rgba(244,96,92,.15)"], [1, "rgba(200,40,120,0)"]]);
-    const rays = (() => { const c = blank(640, 640), k = c.getContext("2d"); k.translate(320, 320); for (let i = 0; i < 40; i++) { const q = k.createLinearGradient(0, 0, 320, 0); q.addColorStop(.3, "rgba(255,214,140,.5)"); q.addColorStop(rand(.6, 1), "rgba(255,150,90,0)"); k.fillStyle = q; k.rotate(TAU / 40 + rand(-.03, .03)); const w = rand(.012, .06); k.beginPath(); k.moveTo(0, 0); k.lineTo(320, -320 * w); k.lineTo(320, 320 * w); k.fill(); } return c; })();
+    // a halo of many faint beams, drawn small and shown large, so that no beam has a hard edge
+    const rays = (() => { const c = blank(220, 220), k = c.getContext("2d"); k.translate(110, 110); k.globalCompositeOperation = "lighter"; for (let i = 0; i < 150; i++) { const q = k.createRadialGradient(0, 0, 26, 0, 0, rand(62, 108)), w = rand(.03, .13), a = rand(0, TAU); q.addColorStop(0, "rgba(255,206,132,.1)"); q.addColorStop(1, "rgba(255,150,96,0)"); k.fillStyle = q; k.beginPath(); k.moveTo(0, 0); k.arc(0, 0, 110, a - w, a + w); k.fill(); } return c; })();
+    const mote = spot([[0, "rgba(255,246,222,1)"], [.16, "rgba(255,222,154,.8)"], [.42, "rgba(255,178,96,.2)"], [1, "rgba(255,150,80,0)"]]), DUST = Array.from({ length: 30 }, (_, i) => ({ o: rand(-1, 1), s: rand(.5, 1.25), p: rand(0, TAU), j: (i + rand(0, .8)) / 30 }));
     const twinkle = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), s: rand(1, 2.4), p: rand(0, TAU), v: rand(.8, 2.4) }));
 
     function face(I, w, h, near) { // cover the shape, move closer to the face, never past its edges
@@ -619,15 +621,15 @@
     function build(b) { // each planet is drawn once, then only moved
       if (!b.img || b.size < 2) return; const R = b.size * 1.25, d = cv.d, c = blank(R * 2.5 * d, R * 2.5 * d), k = c.getContext("2d"); k.scale(d, d); k.translate(R * 1.25, R * 1.25);
       k.globalAlpha = .8; k.drawImage(glow, -R * 1.25, -R * 1.25, R * 2.5, R * 2.5); k.globalAlpha = 1; const box = (s, q) => { k.beginPath(); k.roundRect(-s, -s, s * 2, s * 2, q); }; box(R * .9, R * .07); k.fillStyle = "#fff6e2"; k.fill();
-      const I = INFO[b.name] || { w: b.img.naturalWidth, h: b.img.naturalHeight, face: [.3, .2, .7, .6] }, m = face(I, 1, 1, 1.7), nw = b.img.naturalWidth, nh = b.img.naturalHeight, r = R * .83;
+      const I = INFO[b.name] || { w: b.img.naturalWidth, h: b.img.naturalHeight, face: [.3, .2, .7, .6] }, m = face(I, 1, 1, 1.7), nw = b.img.naturalWidth, nh = b.img.naturalHeight, r = R * .855;
       k.save(); box(r, R * .03); k.clip(); k.imageSmoothingQuality = "high"; k.drawImage(b.img, m.x * nw, m.y * nh, m.vw * nw, m.vh * nh, -r, -r, r * 2, r * 2);
       const q = k.createRadialGradient(-r * .3, -r * .4, r * .3, 0, 0, r * 1.45); q.addColorStop(0, "rgba(255,240,210,.12)"); q.addColorStop(.7, "rgba(40,6,40,0)"); q.addColorStop(1, "rgba(40,6,40,.28)"); k.fillStyle = q; k.fillRect(-r, -r, r * 2, r * 2); k.restore();
       k.lineWidth = Math.max(1.5, R * .035); k.strokeStyle = GOLD; box(R * .9, R * .07); k.stroke(); b.pic = c; b.full = R * 2.5 / R;
     }
     function size() {
-      W = cv.w; H = cv.h; const wide = W > H, y = H * (wide ? .455 : .45);
-      sun = { x: W / 2, y, r: wide ? Math.min(H * .2, W * .16) : Math.min(W * .235, H * .15) }; const p = wide ? Math.min(H * .08, W * .051) : Math.min(W * .091, H * .054);
-      rings = wide ? [{ rx: Math.min(W * .275, H * .56), ry: H * .215, t: -.12, v: .22 }, { rx: Math.min(W * .425, H * .95), ry: H * .33, t: -.12, v: .22 }] : [{ rx: W * .31, ry: H * .215, t: -.12, v: .22 }, { rx: W * .395, ry: H * .33, t: -.12, v: .22 }];
+      W = cv.w; H = cv.h; const wide = W > H, y = H * .45;
+      sun = { x: W / 2, y, r: wide ? Math.min(H * .182, W * .15) : Math.min(W * .235, H * .15) }; const p = wide ? Math.min(H * .074, W * .047) : Math.min(W * .086, H * .051);
+      rings = wide ? [{ rx: Math.min(W * .275, H * .56), ry: H * .238, t: -.12, v: .22 }, { rx: Math.min(W * .425, H * .95), ry: H * .345, t: -.12, v: .22 }] : [{ rx: W * .31, ry: H * .19, t: -.12, v: .22 }, { rx: W * .4, ry: H * .347, t: -.12, v: .22 }];
       shade = g.createLinearGradient(0, H * .6, 0, H); shade.addColorStop(0, "rgba(18,4,20,0)"); shade.addColorStop(.6, "rgba(18,4,20,.66)"); shade.addColorStop(1, "rgba(18,4,20,.84)");
       sky = blank(W * cv.d, H * cv.d); const k = sky.getContext("2d"); k.scale(cv.d, cv.d); for (let i = 0; i < W * H / 3600; i++) { k.globalAlpha = rand(.15, .85); k.fillStyle = ["#fff", "#ffe2b0", "#ffc4d6"][i % 3]; k.beginPath(); k.arc(rand(0, W), rand(0, H), rand(.3, 1.25), 0, TAU); k.fill(); }
       balls.forEach((b) => { b.size = p * (b.ring ? 1 : .86); build(b); }); sec.style.setProperty("--end", H * (wide ? .935 : .93) + "px"); soften(); if (lp) lp.wake();
@@ -652,20 +654,19 @@
         if (!calm && (wait -= dt) < 0 && !star) star = { x: rand(.1, .9) * W, y: rand(0, .3) * H, d: Math.random() < .5 ? -1 : 1, l: 0 };
         if (star) { star.l += dt * 1.3; const x = star.x + star.d * star.l * W * .5, y = star.y + star.l * H * .4, q = g.createLinearGradient(x, y, x - star.d * W * .13, y - H * .1); q.addColorStop(0, "rgba(255,244,214,.95)"); q.addColorStop(1, "rgba(255,200,140,0)"); g.globalAlpha = Math.sin(Math.min(1, star.l) * Math.PI); g.strokeStyle = q; g.lineWidth = 2.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - star.d * W * .13, y - H * .1); g.stroke(); if (star.l >= 1) { star = null; wait = rand(1.4, 3.6); } }
         const R = sun.r * (3.1 + .14 * Math.sin(t * 1.7)); g.globalAlpha = e * .85; g.drawImage(glow, sun.x - R, sun.y - R, R * 2, R * 2);
-        g.globalAlpha = out * .6; g.save(); g.translate(sun.x, sun.y); g.rotate(t * .07); const q = sun.r * 2.7; g.drawImage(rays, -q, -q, q * 2, q * 2); g.rotate(-t * .16); g.globalAlpha = out * .35; g.drawImage(rays, -q * .85, -q * .85, q * 1.7, q * 1.7); g.restore();
-        g.strokeStyle = GOLD; g.lineWidth = 1; rings.forEach((o) => { g.globalAlpha = out * .3; g.beginPath(); g.ellipse(sun.x, sun.y, o.rx * out, o.ry * out, o.t, 0, TAU); g.stroke(); });
+        g.globalAlpha = out * .8; g.save(); g.translate(sun.x, sun.y); g.rotate(t * .07); const q = sun.r * 2.7; g.drawImage(rays, -q, -q, q * 2, q * 2); g.rotate(-t * .16); g.globalAlpha = out * .55; g.drawImage(rays, -q * .9, -q * .9, q * 1.8, q * 1.8); g.restore();
+        g.strokeStyle = GOLD; g.lineWidth = 1; rings.forEach((o) => { g.globalAlpha = out * .22; g.beginPath(); g.ellipse(sun.x, sun.y, o.rx * out, o.ry * out, o.t, 0, TAU); g.stroke(); });
         g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
       }
       balls.forEach((b) => {
         const o = rings[b.ring], k = smooth(.24 + b.i * .014, .7 + b.i * .014, prog), a = b.a + spin * o.v + (1 - k) * 2.6 * Math.sign(o.v), near = (Math.sin(a) + 1) / 2;
-        b.k = k; b.now = a; b.z = Math.sin(a); [b.x, b.y] = place(o, a, k); b.up += ((b.i === over ? 1 : 0) - b.up) * (1 - Math.exp(-10 * dt)); b.r = b.size * mix(.66, 1.16, near) * k * (1 + b.up * .35); b.near = near;
+        b.k = k; b.now = a; b.z = Math.sin(a); [b.x, b.y] = place(o, a, k); b.up += ((b.i === over ? 1 : 0) - b.up) * (1 - Math.exp(-10 * dt)); b.r = b.size * mix(.78, 1.07, near) * k * (1 + b.up * .35); b.near = near;
       });
-      const tail = (b) => {
-        if (b.k < .01 || !b.pic) return; const o = rings[b.ring], back = -Math.sign(o.v) * (.05 + Math.min(.07, Math.abs(push) * .012));
-        g.globalCompositeOperation = "lighter"; const L = [], Q = []; let p = [b.x, b.y];
-        for (let j = 1; j <= 10; j++) { const n = place(o, b.now + back * j, b.k), dx = n[0] - p[0], dy = n[1] - p[1], l = Math.hypot(dx, dy) || 1, w = b.r * .5 * (1 - (j - 1) / 9); L.push([p[0] - dy / l * w, p[1] + dx / l * w]); Q.unshift([p[0] + dy / l * w, p[1] - dx / l * w]); p = n; }
-        const c = b.ring ? "255,157,122" : "243,205,134", t = g.createRadialGradient(b.x, b.y, b.r * .8, b.x, b.y, Math.max(b.r, Math.hypot(p[0] - b.x, p[1] - b.y))); t.addColorStop(0, `rgba(${c},.6)`); t.addColorStop(1, `rgba(${c},0)`);
-        g.globalAlpha = b.k * mix(.45, 1, b.near); g.fillStyle = t; g.beginPath(); L.concat(Q).forEach((n) => g.lineTo(n[0], n[1])); g.fill();
+      const tail = (b) => { // a comet trail of gold dust along the orbit: close and bright at the photo, loose and faint at the end
+        if (b.k < .01 || !b.pic) return; const o = rings[b.ring], long = -Math.sign(o.v) * (.5 + Math.min(.45, Math.abs(push) * .08)), m = Math.min(1, b.k) * mix(.4, 1, b.near);
+        g.globalCompositeOperation = "lighter";
+        for (let j = 0; j < 18; j++) { const u = j / 18, n = place(o, b.now + long * u, b.k), s = b.r * .5 * (1 - u) + 1.5; g.globalAlpha = m * .5 * (1 - u) * (1 - u); g.drawImage(mote, n[0] - s, n[1] - s, s * 2, s * 2); }
+        DUST.forEach((q) => { const n = place(o, b.now + long * q.j * 1.1, b.k * (1 + q.o * .055 * (.3 + q.j))), s = b.r * .11 * q.s + 2; g.globalAlpha = m * (1 - q.j * q.j) * (.55 + .45 * Math.sin(t * 2.6 + q.p + b.i)); g.drawImage(mote, n[0] - s, n[1] - s, s * 2, s * 2); });
       };
       const planet = (b, show) => {
         if (b.k < .01 || !b.pic || show < .01) return;
