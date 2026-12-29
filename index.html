@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3b0714">
+<title>Happy birthday</title>
+<meta name="robots" content="noindex, nofollow, noimageindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236e1023'/%3E%3Cpath d='M16 25C6 18 8 9 13 9c2 0 3 2 3 3 0-1 1-3 3-3 5 0 7 9-3 16z' fill='%23d9b36c'/%3E%3C/svg%3E">
+<style>html.closed:not(.ready) .stage, html.closed .stage-title, html.locked #rest { visibility: hidden !important; }</style>
+<script>
+  // Nothing behind the curtain may show while the page is loading
+  document.documentElement.classList.add("locked", "closed");
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<noscript><p class="problem">This page needs JavaScript. Please turn it on in your browser and refresh.</p></noscript>
+
+<button id="music" class="music" type="button" aria-pressed="false" hidden>
+  <span class="music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  <span class="music-label">Music off</span>
+</button>
+
+<main>
+  <!-- 1. Opening -->
+  <section id="opening" class="opening">
+    <div class="stage" aria-hidden="true">
+      <div class="stage-beam"></div>
+      <canvas class="stage-dust"></canvas>
+      <img class="stage-person" src="photos/hero-cutout.webp" alt="" width="682" height="1080">
+      <div class="stage-floor"></div>
+    </div>
+    <div class="stage-title">
+      <h1 data-t="{name}"></h1>
+      <p class="hand" data-t="opening.stageNote"></p>
+    </div>
+    <canvas id="curtain" aria-hidden="true"></canvas>
+    <div class="front" id="front">
+      <p class="front-name" data-t="{nick}"></p>
+      <div id="counting">
+        <p class="front-line" id="countLine"></p>
+        <div class="count" role="timer" aria-live="off">
+          <div><b id="cd">0</b><span>days</span></div>
+          <div><b id="ch">00</b><span>hours</span></div>
+          <div><b id="cm">00</b><span>minutes</span></div>
+          <div><b id="cs">00</b><span>seconds</span></div>
+        </div>
+      </div>
+      <p class="front-message" id="arrived" data-t="opening.birthdayLine" hidden></p>
+      <button class="btn" id="open" type="button" data-t="opening.button"></button>
+    </div>
+    <button class="lift" id="lift" type="button" hidden></button>
+    <div class="guide" id="guide" hidden>
+      <svg viewBox="0 0 40 46" aria-hidden="true"><path d="m6 16 14-11 14 11"/><path d="m6 29 14-11 14 11"/><path d="m6 42 14-11 14 11"/></svg>
+      <p data-t="opening.push"></p>
+      <p class="hand" id="pushNote"></p>
+    </div>
+  </section>
+
+  <div id="rest">
+  <!-- 2. Age moment -->
+  <section id="age" class="age">
+    <canvas id="ageCanvas" aria-hidden="true"></canvas>
+    <div class="age-text">
+      <h2 id="ageLine" aria-live="polite"></h2>
+      <p class="hand age-wait" id="ageWait" data-t="ageMoment.waiting" aria-hidden="true"></p>
+      <div class="age-next" id="ageNext">
+        <button class="next-up" id="ageGo" type="button"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="m6 16 14-11 14 11"/><path d="m6 29 14-11 14 11"/></svg><span data-t="ageMoment.next"></span></button>
+        <button class="link" id="ageAgain" type="button">Play it again</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Photo ribbon -->
+  <section id="ribbon" class="ribbon arch">
+    <div class="ribbon-words">
+      <h2 class="focus" data-t="ribbon.title"></h2>
+      <p class="body-text" data-t="ribbon.wish"></p>
+      <p class="hand" data-t="ribbon.signoff"></p>
+    </div>
+    <div class="loop" id="loop"></div>
+  </section>
+
+  <!-- 4. Polaroid wall -->
+  <section id="wall" class="wall">
+    <svg class="garland" id="garland" aria-hidden="true"></svg>
+    <div class="wall-head">
+      <h2 class="focus" data-t="polaroids.title"></h2>
+      <p class="body-text" data-t="polaroids.hint"></p>
+    </div>
+    <div class="polaroids" id="polaroids"></div>
+  </section>
+
+  <!-- 5. Magazine -->
+  <section id="magazine" class="magazine arch">
+    <h2 class="focus" data-t="magazine.title"></h2>
+    <div class="book-space"><div class="book" id="book"></div></div>
+    <div class="book-nav">
+      <button class="btn btn-dark" id="prev" type="button">Previous</button>
+      <span id="where" aria-live="polite"></span>
+      <button class="btn btn-dark" id="next" type="button">Next</button>
+    </div>
+  </section>
+
+  <!-- 6. Photo zoom -->
+  <section id="zoom" class="zoom">
+    <div class="zoom-pin">
+      <canvas id="space" aria-hidden="true"></canvas>
+      <h2 class="zoom-title" data-t="zoom.title"></h2>
+      <p class="hand zoom-end" data-t="zoom.endLine"></p>
+    </div>
+  </section>
+
+  <!-- 6b. Every photo, gathering into a heart -->
+  <section id="reel" class="sky">
+    <div class="sky-pin">
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <div class="sky-hello" id="skyHello"><h2 data-t="reel.title"></h2></div>
+      <div class="sky-words" id="skyWords">
+        <h2 data-t="reel.heartTitle"></h2>
+        <p class="body-text" data-t="reel.text"></p>
+        <button class="btn" id="reelPlay" type="button" data-t="reel.button"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Hidden photo -->
+  <section id="hidden" class="hidden-photo">
+    <h2 class="sr" id="hiddenWords"></h2>
+    <canvas id="cover" aria-hidden="true"></canvas>
+    <p class="puzzle-hint" id="puzzleHint" data-t="hidden.hint"></p>
+    <div class="frame" id="frame"></div>
+    <div id="pieces" aria-hidden="true"></div>
+    <div class="hidden-foot"><button class="btn btn-dark" id="showPhoto" type="button">Solve it for me</button></div>
+  </section>
+
+  <!-- 8. Phone chat -->
+  <section id="chat" class="chat">
+    <canvas id="rings" aria-hidden="true"></canvas>
+    <div class="chat-words">
+      <h2 class="focus" data-t="chat.title"></h2>
+      <p class="body-text" data-t="chat.text"></p>
+    </div>
+    <div class="buzz">
+      <div class="side-notes" id="sideA"></div>
+      <div class="phone" id="phone">
+        <div class="phone-screen">
+          <div class="lock-photo" id="lockPhoto"></div>
+          <div class="lock-top"><small id="lockDate"></small><b id="clock">11:59</b><p class="lock-count" id="count" role="status"></p></div>
+        </div>
+      </div>
+      <div class="side-notes" id="sideB"></div>
+      <button class="heart-reply" id="heart" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C3 14.5 3.5 5 8.500 5 10.500 5 12 6.800 12 8c0-1.200 1.500-3 3.500-3C20.500 5 21 14.500 12 21z"/></svg>
+        Send a heart back
+      </button>
+    </div>
+  </section>
+
+  <!-- 9. Ending -->
+  <section id="ending" class="ending">
+    <canvas id="cakeSky" aria-hidden="true"></canvas>
+    <canvas id="fireworks" aria-hidden="true"></canvas>
+    <div class="ending-words" aria-live="polite">
+      <div id="wish">
+        <h2 data-t="ending.title"></h2>
+        <p class="body-text" data-t="ending.hint"></p>
+      </div>
+      <div id="final" class="off">
+        <h2 data-t="ending.finalTitle"></h2>
+        <p class="body-text" data-t="ending.finalMessage"></p>
+        <p class="hand" data-t="ending.finalSignoff"></p>
+      </div>
+    </div>
+    <div class="cake" id="cake"></div>
+    <div class="ending-actions">
+      <button class="btn" id="blowAll" type="button">Press and hold to blow</button>
+      <button class="btn" id="relight" type="button" hidden>Light them again</button>
+      <button class="link" id="toTop" type="button" hidden>Watch it all from the start</button>
+    </div>
+  </section>
+  </div>
+</main>
+
+<dialog id="note" class="note" aria-label="Secret note">
+  <p class="hand" id="noteText"></p>
+  <button class="link" id="noteClose" type="button">Fold it back up</button>
+</dialog>
+
+<dialog id="player" class="player" aria-label="Photo reel">
+  <img class="player-glow" alt="" aria-hidden="true">
+  <div class="player-stage"></div>
+  <div class="player-bar"><i></i></div>
+  <div class="player-nav">
+    <button type="button" id="pPrev" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 4 7.500 12l8 8"/></svg></button>
+    <button type="button" id="pToggle"></button>
+    <button type="button" id="pNext" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.500 4 8 8-8 8"/></svg></button>
+  </div>
+  <p class="player-count" id="pCount"></p>
+  <button class="player-close" id="pClose" type="button">Close</button>
+</dialog>
+
+<div class="flash" id="flash" aria-hidden="true"></div>
+
+<div class="grain" id="grain" aria-hidden="true"></div>
+
+<script src="config.js"></script>
+<script src="js/photo-info.js"></script>
+<script src="libs/gsap.min.js"></script>
+<script src="libs/ScrollTrigger.min.js"></script>
+<script src="libs/lenis.min.js"></script>
+<script src="js/curtain.js"></script>
+<script src="js/lanterns.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

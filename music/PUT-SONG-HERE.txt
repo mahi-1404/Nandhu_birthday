@@ -1,0 +1,4 @@
+Put your MP3 here.
+Then open config.js and write its file name in the "song" line, for example:
+
+  song: "our-song.mp3",
